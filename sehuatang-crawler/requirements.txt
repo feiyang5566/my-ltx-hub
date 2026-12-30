@@ -1,0 +1,15 @@
+selenium>=4.0.0,<4.10; python_version < "3.8"
+selenium>=4.0.0; python_version >= "3.8"
+websocket-client>=1.6.0,<1.8; python_version < "3.8"
+websocket-client>=1.6.0; python_version >= "3.8"
+beautifulsoup4>=4.9.0
+webdriver-manager>=3.8.0,<4; python_version < "3.8"
+webdriver-manager>=3.8.0; python_version >= "3.8"
+requests>=2.25.0
+lxml>=4.6.0
+flask>=2.3.0; python_version >= "3.8"
+flask>=2.2.5,<2.3; python_version < "3.8"
+flask-cors>=4.0.0; python_version >= "3.8"
+flask-cors>=3.0.10,<4; python_version < "3.8"
+werkzeug>=2.3.0; python_version >= "3.8"
+werkzeug>=2.2.3,<2.3; python_version < "3.8"

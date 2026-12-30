@@ -1,0 +1,18 @@
+services:
+  ltx-catalog:
+    build: .
+    image: ltx-catalog:latest
+    container_name: ltx-catalog
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      LTX_DB: /data/ltx_catalog.sqlite
+      LTX_DELAY: "0.6"
+      LTX_API_DELAY: "3.5"
+      LTX_MAX_RETRIES: "5"
+      LTX_REFRESH_DAYS: "7"
+      LTX_AUTO_SYNC_INTERVAL: "86400"
+      LTX_COOKIE_FILE: /data/ltx_cookies.txt
+    volumes:
+      - /volume1/docker/ltx-catalog/data:/data

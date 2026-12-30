@@ -1,0 +1,79 @@
+[
+ {
+  "index": 6,
+  "title": "绿帽父亲骚美母：肥母不让外人操",
+  "source": "UAA",
+  "file": "06 绿帽父亲骚美母：肥母不让外人操.txt",
+  "expected": 68,
+  "got": 5,
+  "chars": 39207,
+  "complete": false,
+  "reason": "UAA chapter hidden (login cookie invalid): 1269802688921604096 缺 63/68 章"
+ },
+ {
+  "index": 47,
+  "title": "我的妈妈是魔女",
+  "source": "UAA",
+  "file": "47 我的妈妈是魔女.txt",
+  "expected": 55,
+  "got": 3,
+  "chars": 9159,
+  "complete": false,
+  "reason": "UAA chapter hidden (login cookie invalid): 1297953713301884928 缺 52/55 章"
+ },
+ {
+  "index": 51,
+  "title": "开局获得报纸鬼修改记忆",
+  "source": "UAA",
+  "file": "51 开局获得报纸鬼修改记忆.txt",
+  "expected": 18,
+  "got": 2,
+  "chars": 9926,
+  "complete": false,
+  "reason": "UAA chapter hidden (login cookie invalid): 1294967293046034432 缺 16/18 章"
+ },
+ {
+  "index": 58,
+  "title": "隐奸：什么？！温婉的漂亮妈妈居然背着爸爸帮我处理性欲？！",
+  "source": "搬山人",
+  "file": "58 隐奸：什么？！温婉的漂亮妈妈居然背着爸爸帮我处理性欲？！.txt",
+  "expected": 5,
+  "got": 5,
+  "chars": 126647,
+  "complete": true,
+  "reason": ""
+ },
+ {
+  "index": 52,
+  "title": "魔皇至尊",
+  "source": "森煌",
+  "file": "52 魔皇至尊.txt",
+  "expected": 195,
+  "got": 195,
+  "chars": 379369,
+  "complete": true,
+  "reason": ""
+ },
+ {
+  "index": 46,
+  "title": "平安传（西风紧）",
+  "source": "尚香书苑（附件）",
+  "file": "46 平安传（西风紧）.txt",
+  "expected": null,
+  "got": null,
+  "chars": 1628061,
+  "complete": true,
+  "reason": ""
+ },
+ {
+  "index": 85,
+  "title": "冷艳高傲的美母殷绯月",
+  "source": "尚香书苑（附件）",
+  "file": "85 冷艳高傲的美母殷绯月.txt",
+  "expected": null,
+  "got": null,
+  "chars": 139083,
+  "complete": true,
+  "reason": ""
+ }
+]

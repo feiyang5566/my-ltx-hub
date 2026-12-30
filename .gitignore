@@ -1,0 +1,60 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Node / frontend
+node_modules/
+frontend/build/
+frontend/dist/
+
+# Local runtime data, secrets, databases
+data/
+*.sqlite
+*.sqlite3
+*.db
+*.cookies
+*_cookies.txt
+.env
+.env.*
+proxy_config.json
+scheduled_tasks.json
+
+# Browser profiles / cache (hundreds of MB)
+chrome_profile/
+.drivers/
+work/chrome_*/
+work/cache_extra/
+work/__pycache__/
+
+# Logs, backups, temp
+*.log
+*.bak
+*.backup
+*.tmp
+vm-optimize-*
+_logs/
+logs/
+
+# Scraped / probe dumps (not source)
+probe_*.html
+sxsy_probe_*.html
+uaa_probe_*.html
+detail_*.html
+site_index.html
+gate_page.html
+ibbs_*.html
+home_state_head.json
+core-*.js
+index-*.js
+wenzi_*.png
+*_out.log
+*_out.txt
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

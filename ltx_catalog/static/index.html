@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LTX Catalog 管理</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; font-family: system-ui, "Microsoft YaHei", sans-serif; background:#0f1115; color:#e6e6e6; }
+  header { padding:14px 20px; background:#171b22; border-bottom:1px solid #262c36; display:flex; gap:12px; align-items:center; flex-wrap:wrap;}
+  header h1 { font-size:16px; margin:0; font-weight:600; }
+  .btn { background:#25303f; color:#dfe7f1; border:1px solid #334155; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:13px;}
+  .btn:hover { background:#334155; }
+  .btn.primary { background:#1f6feb; border-color:#1f6feb; color:#fff;}
+  .wrap { padding:16px 20px; display:grid; gap:16px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+  .card { background:#171b22; border:1px solid #262c36; border-radius:8px; padding:12px; }
+  .card .k { color:#93a4b8; font-size:12px; }
+  .card .v { font-size:22px; margin-top:4px; font-weight:600; }
+  .panel { background:#171b22; border:1px solid #262c36; border-radius:8px; padding:12px; }
+  .panel h2 { font-size:14px; margin:0 0 10px; color:#cbd5e1; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  input[type=text], select { background:#0f1115; border:1px solid #334155; color:#e6e6e6; padding:6px 8px; border-radius:6px; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th,td { text-align:left; padding:5px 6px; border-bottom:1px solid #232a34; vertical-align:top; }
+  th { color:#93a4b8; font-weight:500; position:sticky; top:0; background:#171b22; }
+  .muted { color:#7d8b9c; font-size:12px; }
+  .title { max-width:420px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tag { display:inline-block; padding:1px 6px; border-radius:4px; font-size:11px; }
+  .tag.ok { background:#12351f; color:#6ee7a1; }
+  .tag.pending { background:#3a2a0c; color:#fbbf24; }
+  pre { background:#0b0e13; border:1px solid #222a35; padding:8px; border-radius:6px; overflow:auto; max-height:140px; font-size:11px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>LTX Catalog 管理</h1>
+  <button class="btn primary" onclick="sync('incremental', 0)">立即增量同步</button>
+  <button class="btn" onclick="sync('queue', 30)">处理队列(30)</button>
+  <button class="btn" onclick="sync('full', 0)">全量差集入队</button>
+  <button class="btn" onclick="retryQueue()">重置失败重试</button>
+  <button class="btn" onclick="claimQuota()">按剩余配额领取磁力</button>
+  <button class="btn" onclick="loadAll()">刷新</button>
+  <span class="muted" id="job"></span>
+</header>
+<div class="wrap">
+  <div class="cards" id="cards"></div>
+
+  <div class="panel">
+    <h2>影片查询</h2>
+    <div class="row">
+      <input type="text" id="q" placeholder="code / 标题 / 演员 / 厂牌" onkeydown="if(event.key==='Enter')loadMovies()">
+      <select id="status" onchange="loadMovies()"><option value="">全部</option><option value="ok">已确认</option><option value="pending">待确认</option></select>
+      <select id="sort" onchange="loadMovies()"><option value="score">按评分</option><option value="date">按发行日</option><option value="code">按番号</option><option value="added_at">按入库时间</option></select>
+      <button class="btn" onclick="loadMovies()">搜索</button>
+      <span class="muted" id="mcount"></span>
+      <a class="btn" href="/api/export?format=csv" download>导出 CSV</a>
+      <a class="btn" href="/api/export?format=json" download>导出 JSON</a>
+    </div>
+    <div style="overflow:auto; max-height:420px; margin-top:8px;">
+      <table>
+        <thead><tr><th>code</th><th>标题</th><th>演员</th><th>日付</th><th>片商</th><th>评分</th><th>票数</th><th>状态</th><th>最近变更</th><th>磁力</th></tr></thead>
+        <tbody id="movies"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" id="linkPanel" style="display:none">
+    <h2>磁力 / ed2k 链接 <span class="muted" id="linkTitle"></span></h2>
+    <div class="row" style="margin-bottom:8px;">
+      <span class="muted" id="linkQuota"></span>
+      <button class="btn primary" id="claimBtn" onclick="claimLinks()">领取链接（消耗站点配额）</button>
+    </div>
+    <div id="linkBody"></div>
+  </div>
+
+  <div class="panel">
+    <h2>队列与最近变更</h2>
+    <div class="row" style="margin-bottom:8px;">
+      <span class="muted" id="queueCounts"></span>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+      <div><div class="muted">最近变更</div><pre id="changes"></pre></div>
+      <div><div class="muted">同步任务</div><pre id="lastRun"></pre></div>
+    </div>
+  </div>
+</div>
+<script>
+async function api(path, opts){ const r=await fetch(path, opts); return r.json(); }
+function fmt(ts){ return ts ? ts.replace('T',' ').replace('Z','') : ''; }
+function esc(s){ return (s??'').toString().replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+async function loadStats(){
+  const s=await api('/api/stats');
+  const cards=[
+    ['影片总数', s.movies], ['已确认(pending=false)', s.movies - s.pending_movies], ['待确认', s.pending_movies],
+    ['站点目录总数', s.catalog_total ?? '-'], ['类型字典', s.genres], ['演员', s.actors],
+    ['变更记录', s.changes], ['队列 pending', s.queue.pending ?? 0], ['队列 retry', s.queue.retry ?? 0], ['队列 failed', s.queue.failed ?? 0],
+    ['已领链接(code)', s.links_codes ?? 0], ['今日配额剩余', s.claim_quota ? s.claim_quota.remaining : '-']
+  ];
+  document.getElementById('cards').innerHTML = cards.map(([k,v])=>`<div class="card"><div class="k">${k}</div><div class="v">${v??''}</div></div>`).join('');
+  document.getElementById('queueCounts').textContent = '队列状态: ' + Object.entries(s.queue).map(([k,v])=>`${k}=${v}`).join('  ');
+  document.getElementById('lastRun').textContent = JSON.stringify({last_run:s.last_run, catalog_snapshot:s.catalog_snapshot, last_change_at:s.last_change_at}, null, 1);
+}
+
+async function loadMovies(){
+  const q=document.getElementById('q').value.trim();
+  const st=document.getElementById('status').value;
+  const sort=document.getElementById('sort').value;
+  const d=await api(`/api/movies?limit=60&q=${encodeURIComponent(q)}&status=${encodeURIComponent(st)}&sort=${sort}`);
+  document.getElementById('mcount').textContent = `共 ${d.total} 条`;
+  document.getElementById('movies').innerHTML = d.items.map(x=>`<tr>
+    <td>${esc(x.code)}</td>
+    <td class="title" title="${esc(x.title_zh||x.title)}">${esc(x.title_zh||x.title)}</td>
+    <td>${esc(x.actors.join(' / '))}</td>
+    <td>${esc(x.date)}</td>
+    <td>${esc(x.maker)}</td>
+    <td>${x.score==null?'':Number(x.score).toFixed(2)}</td>
+    <td>${x.votes??''}</td>
+    <td><span class="tag ${x.pending?'pending':'ok'}">${x.pending?'待确认':'已确认'}</span></td>
+    <td>${fmt(x.last_changed_at)}</td>
+    <td><button class="btn" onclick="showLinks('${esc(x.code)}')">磁力</button></td></tr>`).join('');
+}
+
+let curCode = null;
+function renderLinks(links, resources){
+  const resTxt = (resources||[]).map(r=>`${esc(r.type||'')} ${esc(r.name||r.resourceId)} ${r.size?Math.round(r.size/1048576)+'MB':''}`).join('<br>');
+  const linkTxt = (links&&links.length) ? links.map(l=>`<div class="row" style="margin:2px 0"><input type="text" style="flex:1;min-width:320px" value="${esc(l.link)}" readonly onclick="this.select()"><button class="btn" onclick="navigator.clipboard.writeText(this.previousElementSibling.value)">复制</button></div>`).join('') : '<div class="muted">(尚未领取)</div>';
+  document.getElementById('linkBody').innerHTML = `<div class="muted">站内资源元数据</div><div style="margin-bottom:6px">${resTxt||'(无)'}</div><div class="muted">已领取链接</div>${linkTxt}`;
+}
+async function showLinks(code){
+  curCode = code;
+  const d = await api(`/api/links?code=${encodeURIComponent(code)}`);
+  const p = document.getElementById('linkPanel');
+  p.style.display = '';
+  document.getElementById('linkTitle').textContent = code;
+  document.getElementById('linkQuota').textContent = d.quota ? `站点配额 ${d.quota.used}/${d.quota.limit} (${d.quota.day}) 剩余 ${d.quota.remaining}` : '配额未知';
+  renderLinks(d.links, d.resources);
+  const btn = document.getElementById('claimBtn');
+  btn.style.display = (d.links && d.links.length) ? 'none' : '';
+  btn.disabled = d.quota ? (d.quota.remaining <= 0) : false;
+  btn.textContent = d.quota && d.quota.remaining <= 0 ? '今日配额已用完' : '领取链接（消耗站点配额）';
+  p.scrollIntoView({behavior:'smooth'});
+}
+async function claimLinks(){
+  if(!curCode) return;
+  const btn = document.getElementById('claimBtn');
+  btn.disabled = true;
+  const r = await api('/api/links/claim', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({codes:[curCode]})});
+  if(r.error) alert(r.error + (r.errors&&r.errors.length ? '\n'+r.errors.join('\n') : ''));
+  await showLinks(curCode);
+  loadStats();
+}
+async function claimQuota(){
+  const s = await api('/api/stats');
+  const q = s.claim_quota;
+  let n = q ? Math.max(0, q.remaining) : 20;
+  if (!n) { alert('站点今日领取配额已用完'); return; }
+  if (!confirm(`按站点剩余配额领取 ${n} 部影片的磁力/ed2k 链接？（每部约 1-2 秒）`)) return;
+  const r = await api(`/api/links/claim?limit=${n}`, {method:'POST'});
+  alert(r.error ? ('错误: '+r.error) : `领取完成: requested=${r.requested??1} ok=${r.ok??''} failed=${r.failed??0} links_codes=${r.ok??''}`);
+  loadStats();
+}
+
+async function loadChanges(){
+  const d=await api('/api/changes?limit=20');
+  document.getElementById('changes').textContent = d.items.map(x=>`${fmt(x.changed_at)} ${x.code} ${x.changed_fields||''}`).join('\n') || '(无)';
+}
+
+async function loadJob(){
+  const j=await api('/api/sync/status');
+  document.getElementById('job').textContent = j.running ? `运行中: ${j.running.kind} processed=${j.running.processed||0} new=${j.running.new||0} updated=${j.running.updated||0} failed=${j.running.failed||0}` : (j.last ? `上次: ${j.last.kind} ${j.last.status} ${j.last.finished_at}` : '空闲');
+}
+
+async function sync(kind, maxItems){
+  const r=await api(`/api/sync?kind=${kind}${maxItems?`&max_items=${maxItems}`:''}`, {method:'POST'});
+  if(r.error) alert(r.error); else loadJob();
+}
+async function retryQueue(){ const r=await api('/api/queue/retry',{method:'POST'}); alert('已重置 '+r.reset+' 条'); loadStats(); }
+
+async function loadAll(){ await Promise.all([loadStats(), loadMovies(), loadChanges(), loadJob()]); }
+loadAll();
+setInterval(loadJob, 3000);
+setInterval(()=>{loadStats(); loadChanges();}, 8000);
+</script>
+</body>
+</html>

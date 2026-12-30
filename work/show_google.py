@@ -1,0 +1,14 @@
+# -*- coding: utf-8 -*-
+import requests, re, sys, io
+from urllib.parse import quote
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'
+s=requests.Session(); s.headers.update({'User-Agent':UA,'Accept-Language':'zh-CN,zh;q=0.9'})
+r=s.get('https://www.google.com/search?q='+quote('我的妈妈是魔女 test old'),timeout=30)
+print(r.status_code,len(r.text))
+t=re.sub(r'<script.*?</script>','',r.text,flags=re.S)
+t=re.sub(r'<style.*?</style>','',t,flags=re.S)
+t=re.sub(r'<[^>]+>','\n',t)
+t=re.sub(r'\n\s*\n+','\n',t)
+print(t[:4000])
+print('links',re.findall(r'href="([^"]+)"',r.text)[:20])
